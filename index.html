@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Helicopter Flight Simulator</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      
+      body {
+        overflow: hidden;
+        font-family: 'Arial', sans-serif;
+        background: #000;
+      }
+      
+      #gameCanvas {
+        display: block;
+      }
+      
+      #hud {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        color: white;
+        font-size: 16px;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 15px;
+        border-radius: 10px;
+        pointer-events: none;
+        font-family: monospace;
+      }
+      
+      #hud div {
+        margin: 5px 0;
+      }
+      
+      .hud-label {
+        color: #aaa;
+        font-size: 12px;
+      }
+      
+      #controls {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: white;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 15px 25px;
+        border-radius: 10px;
+        font-family: monospace;
+        font-size: 14px;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hud">
+      <div><span class="hud-label">Altitude:</span> <span id="altitude">0</span> m</div>
+      <div><span class="hud-label">Speed:</span> <span id="speed">0</span> km/h</div>
+      <div><span class="hud-label">Heading:</span> <span id="heading">N</span></div>
+    </div>
+    
+    <div id="controls">
+      W/S: Throttle | A/D: Turn | Arrow Up/Down: Pitch | Arrow Left/Right: Roll
+    </div>
+    
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
