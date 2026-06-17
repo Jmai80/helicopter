@@ -1,74 +1,79 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sv">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Helicopter Flight Simulator</title>
     <style>
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
-      
-      body {
-        overflow: hidden;
-        font-family: 'Arial', sans-serif;
-        background: #000;
-      }
-      
-      #gameCanvas {
-        display: block;
-      }
-      
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { overflow: hidden; font-family: 'Arial', sans-serif; background: #000; }
+
+      /* ── HUD ─────────────────────────────────────────────── */
       #hud {
-        position: absolute;
-        top: 20px;
-        left: 20px;
-        color: white;
-        font-size: 16px;
-        background: rgba(0, 0, 0, 0.7);
-        padding: 15px;
-        border-radius: 10px;
-        pointer-events: none;
-        font-family: monospace;
+        position: absolute; top: 20px; left: 20px;
+        color: #fff; font-size: 16px;
+        background: rgba(0,0,0,0.65); padding: 14px 18px;
+        border-radius: 10px; pointer-events: none; font-family: monospace;
       }
-      
-      #hud div {
-        margin: 5px 0;
-      }
-      
-      .hud-label {
-        color: #aaa;
-        font-size: 12px;
-      }
-      
-      #controls {
-        position: absolute;
-        bottom: 20px;
-        left: 50%;
+      #hud div { margin: 4px 0; }
+      .hud-label { color: #aaa; font-size: 12px; }
+
+      /* ── Uppdragstimer ───────────────────────────────────── */
+      #mission-timer {
+        display: none;
+        position: absolute; top: 20px; left: 50%;
         transform: translateX(-50%);
-        color: white;
-        background: rgba(0, 0, 0, 0.7);
-        padding: 15px 25px;
-        border-radius: 10px;
+        color: #fff; font-size: 28px; font-family: monospace; font-weight: bold;
+        background: rgba(0,0,0,0.65); padding: 10px 24px;
+        border-radius: 10px; pointer-events: none;
+        letter-spacing: 2px;
+      }
+
+      /* ── Briefing / resultat-overlay ─────────────────────── */
+      #mission-overlay {
+        display: flex;
+        position: absolute; inset: 0;
+        align-items: center; justify-content: center;
+        background: rgba(0,0,0,0.6);
+        flex-direction: column; gap: 16px;
+        color: #fff; text-align: center;
         font-family: monospace;
-        font-size: 14px;
-        pointer-events: none;
+      }
+      #mission-overlay h2 { font-size: 32px; letter-spacing: 1px; }
+      #mission-overlay p  { font-size: 18px; max-width: 440px; line-height: 1.5; }
+      #mission-overlay .hint { margin-top: 12px; color: #ffdd88; font-size: 15px; }
+      #mission-overlay kbd {
+        background: #444; border: 1px solid #888;
+        border-radius: 4px; padding: 2px 7px; font-size: 14px;
+      }
+
+      /* ── Kontroller ──────────────────────────────────────── */
+      #controls {
+        position: absolute; bottom: 20px; left: 50%;
+        transform: translateX(-50%);
+        color: #fff; background: rgba(0,0,0,0.65);
+        padding: 10px 22px; border-radius: 10px;
+        font-family: monospace; font-size: 13px;
+        pointer-events: none; white-space: nowrap;
       }
     </style>
   </head>
   <body>
     <div id="hud">
-      <div><span class="hud-label">Altitude:</span> <span id="altitude">0</span> m</div>
-      <div><span class="hud-label">Speed:</span> <span id="speed">0</span> km/h</div>
-      <div><span class="hud-label">Heading:</span> <span id="heading">N</span></div>
+      <div><span class="hud-label">Altitude</span> <span id="altitude">0</span> m</div>
+      <div><span class="hud-label">Speed</span>    <span id="speed">0</span> km/h</div>
+      <div><span class="hud-label">Vertical</span> <span id="vspeed">+0.0</span> m/s</div>
+      <div><span class="hud-label">Heading</span>  <span id="heading">0°</span></div>
     </div>
-    
+
+    <div id="mission-timer">4:00</div>
+
+    <div id="mission-overlay"></div>
+
     <div id="controls">
-      W/S: Throttle | A/D: Turn | Arrow Up/Down: Pitch | Arrow Left/Right: Roll
+      Space: Lyft &nbsp;|&nbsp; ↑ Framåt &nbsp;|&nbsp; ↓ Broms &nbsp;|&nbsp; ← → Sväng
     </div>
-    
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

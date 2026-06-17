@@ -1,0 +1,716 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+src/
+  assets/
+    helicopter.mp3
+  entities/
+    Environment.js
+    Helicopter.js
+  systems/
+    InputManager.js
+    PhysicsSystem.js
+  main.js
+.gitignore
+index.html
+package.json
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="src/entities/Environment.js">
+import * as THREE from 'three';
+
+export class Environment {
+  constructor(scene) {
+    this.scene = scene;
+    this.buildEnvironment();
+  }
+  
+  buildEnvironment() {
+    // Ground
+    const groundGeometry = new THREE.PlaneGeometry(1000, 1000, 50, 50);
+    const groundMaterial = new THREE.MeshPhongMaterial({ 
+      color: 0x3a7c3a,
+      side: THREE.DoubleSide
+    });
+    const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.5;
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+    
+    // Create grid of trees and buildings
+    this.createScatteredObjects();
+    
+    // Create some mountains/hills in the distance
+    this.createMountains();
+  }
+  
+  createScatteredObjects() {
+    // Trees
+    for (let i = 0; i < 200; i++) {
+      const x = (Math.random() - 0.5) * 500;
+      const z = (Math.random() - 0.5) * 500;
+      
+      // Skip if too close to origin (helicopter spawn)
+      if (Math.abs(x) < 20 && Math.abs(z) < 20) continue;
+      
+      this.createTree(x, z);
+    }
+    
+    // Buildings
+    for (let i = 0; i < 30; i++) {
+      const x = (Math.random() - 0.5) * 400;
+      const z = (Math.random() - 0.5) * 400;
+      
+      if (Math.abs(x) < 30 && Math.abs(z) < 30) continue;
+      
+      this.createBuilding(x, z);
+    }
+  }
+  
+  createTree(x, z) {
+    const group = new THREE.Group();
+    
+    // Trunk
+    const trunkGeometry = new THREE.CylinderGeometry(0.2, 0.3, 3);
+    const trunkMaterial = new THREE.MeshPhongMaterial({ color: 0x8B4513 });
+    const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+    trunk.position.y = 1.5;
+    trunk.castShadow = true;
+    trunk.receiveShadow = true;
+    group.add(trunk);
+    
+    // Foliage
+    const foliageGeometry = new THREE.ConeGeometry(1, 3, 8);
+    const foliageMaterial = new THREE.MeshPhongMaterial({ color: 0x228B22 });
+    const foliage = new THREE.Mesh(foliageGeometry, foliageMaterial);
+    foliage.position.y = 3.5;
+    foliage.castShadow = true;
+    foliage.receiveShadow = true;
+    group.add(foliage);
+    
+    group.position.set(x, 0, z);
+    this.scene.add(group);
+  }
+  
+  createBuilding(x, z) {
+    const height = Math.random() * 20 + 5;
+    const width = Math.random() * 5 + 3;
+    const depth = Math.random() * 5 + 3;
+    
+    const buildingGeometry = new THREE.BoxGeometry(width, height, depth);
+    const buildingMaterial = new THREE.MeshPhongMaterial({ 
+      color: new THREE.Color().setHSL(Math.random(), 0.1, 0.6)
+    });
+    const building = new THREE.Mesh(buildingGeometry, buildingMaterial);
+    building.position.set(x, height / 2, z);
+    building.castShadow = true;
+    building.receiveShadow = true;
+    this.scene.add(building);
+  }
+  
+  createMountains() {
+    for (let i = 0; i < 30; i++) {
+      const x = (Math.random() - 0.5) * 800;
+      const z = (Math.random() - 0.5) * 800;
+      const height = Math.random() * 50 + 20;
+      const radius = Math.random() * 30 + 20;
+      
+      const mountainGeometry = new THREE.ConeGeometry(radius, height, 8);
+      const mountainMaterial = new THREE.MeshPhongMaterial({ 
+        color: new THREE.Color().setHSL(0.3, 0.2, 0.5)
+      });
+      const mountain = new THREE.Mesh(mountainGeometry, mountainMaterial);
+      mountain.position.set(x, height / 2, z);
+      mountain.castShadow = true;
+      mountain.receiveShadow = true;
+      this.scene.add(mountain);
+    }
+  }
+}
+</file>
+
+<file path="src/entities/Helicopter.js">
+import * as THREE from 'three';
+
+export class Helicopter {
+  constructor(scene) {
+    this.scene = scene;
+    this.mesh = new THREE.Group();
+    
+    this.mainRotor = null;
+    this.tailRotor = null;
+    this.rotorSpeed = 0;
+    
+    this.buildHelicopter();
+    this.scene.add(this.mesh);
+  }
+  
+  buildHelicopter() {
+    // Body
+    const bodyGeometry = new THREE.BoxGeometry(1, 0.5, 3);
+    const bodyMaterial = new THREE.MeshPhongMaterial({ color: 0x2255aa });
+    const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    this.mesh.add(body);
+    
+    // Cockpit
+    const cockpitGeometry = new THREE.SphereGeometry(0.6, 32, 32);
+    const cockpitMaterial = new THREE.MeshPhongMaterial({ 
+      color: 0x88ccff,
+      transparent: true,
+      opacity: 0.6
+    });
+    const cockpit = new THREE.Mesh(cockpitGeometry, cockpitMaterial);
+    cockpit.position.set(0, 0, 1);
+    cockpit.castShadow = true;
+    this.mesh.add(cockpit);
+    
+    // Tail
+    const tailGeometry = new THREE.BoxGeometry(0.3, 0.3, 2);
+    const tailMaterial = new THREE.MeshPhongMaterial({ color: 0x2255aa });
+    const tail = new THREE.Mesh(tailGeometry, tailMaterial);
+    tail.position.set(0, 0.1, -2.5);
+    tail.castShadow = true;
+    tail.receiveShadow = true;
+    this.mesh.add(tail);
+    
+    // Tail fin
+    const finGeometry = new THREE.BoxGeometry(0.1, 0.4, 0.8);
+    const finMaterial = new THREE.MeshPhongMaterial({ color: 0xdd3333 });
+    const fin = new THREE.Mesh(finGeometry, finMaterial);
+    fin.position.set(0, 0.3, -3);
+    fin.castShadow = true;
+    this.mesh.add(fin);
+    
+    // Main rotor mast
+    const mastGeometry = new THREE.CylinderGeometry(0.05, 0.05, 0.5);
+    const mastMaterial = new THREE.MeshPhongMaterial({ color: 0x444444 });
+    const mast = new THREE.Mesh(mastGeometry, mastMaterial);
+    mast.position.set(0, 0.5, 0);
+    this.mesh.add(mast);
+    
+    // Main rotor blades
+    const mainRotorGroup = new THREE.Group();
+    const bladeGeometry = new THREE.BoxGeometry(4, 0.05, 0.3);
+    const bladeMaterial = new THREE.MeshPhongMaterial({ color: 0x333333 });
+    
+    const blade1 = new THREE.Mesh(bladeGeometry, bladeMaterial);
+    blade1.castShadow = true;
+    mainRotorGroup.add(blade1);
+    
+    const blade2 = new THREE.Mesh(bladeGeometry, bladeMaterial);
+    blade2.rotation.y = Math.PI / 2;
+    blade2.castShadow = true;
+    mainRotorGroup.add(blade2);
+    
+    mainRotorGroup.position.set(0, 0.75, 0);
+    this.mainRotor = mainRotorGroup;
+    this.mesh.add(mainRotorGroup);
+    
+    // Tail rotor
+    const tailRotorGroup = new THREE.Group();
+    const tailBladeGeometry = new THREE.BoxGeometry(0.6, 0.03, 0.1);
+    const tailBladeMaterial = new THREE.MeshPhongMaterial({ color: 0x333333 });
+    
+    const tailBlade1 = new THREE.Mesh(tailBladeGeometry, tailBladeMaterial);
+    tailBlade1.castShadow = true;
+    tailRotorGroup.add(tailBlade1);
+    
+    const tailBlade2 = new THREE.Mesh(tailBladeGeometry, tailBladeMaterial);
+    tailBlade2.rotation.z = Math.PI / 2;
+    tailBlade2.castShadow = true;
+    tailRotorGroup.add(tailBlade2);
+    
+    tailRotorGroup.position.set(0.2, 0.3, -3.3);
+    tailRotorGroup.rotation.x = Math.PI / 2;
+    this.tailRotor = tailRotorGroup;
+    this.mesh.add(tailRotorGroup);
+    
+    // Landing skids
+    const skidGeometry = new THREE.BoxGeometry(0.1, 0.2, 2);
+    const skidMaterial = new THREE.MeshPhongMaterial({ color: 0x888888 });
+    
+    const leftSkid = new THREE.Mesh(skidGeometry, skidMaterial);
+    leftSkid.position.set(-0.5, -0.4, 0);
+    leftSkid.castShadow = true;
+    leftSkid.receiveShadow = true;
+    this.mesh.add(leftSkid);
+    
+    const rightSkid = new THREE.Mesh(skidGeometry, skidMaterial);
+    rightSkid.position.set(0.5, -0.4, 0);
+    rightSkid.castShadow = true;
+    rightSkid.receiveShadow = true;
+    this.mesh.add(rightSkid);
+  }
+  
+  update(deltaTime, physicsState) {
+    // Update position and rotation from physics
+    this.mesh.position.copy(physicsState.position);
+    this.mesh.rotation.copy(physicsState.rotation);
+    
+    // Spin rotors
+    this.rotorSpeed += (physicsState.throttle * 20 - this.rotorSpeed) * deltaTime * 5;
+    
+    if (this.mainRotor) {
+      this.mainRotor.rotation.y += this.rotorSpeed * deltaTime;
+    }
+    
+    if (this.tailRotor) {
+      this.tailRotor.rotation.z += this.rotorSpeed * 1.5 * deltaTime;
+    }
+  }
+}
+</file>
+
+<file path="src/systems/InputManager.js">
+export class InputManager {
+  constructor() {
+    this.keys = {};
+    this.input = {
+      lift: 0,     // Space  -> mer lyftkraft (stig)
+      forward: 0,  // Pil upp -> fart framåt
+      brake: 0,    // Pil ner -> bromsa farten (särskilt vertikalt)
+      yaw: 0       // Pil vänster/höger -> sväng
+    };
+
+    this.setupEventListeners();
+  }
+
+  setupEventListeners() {
+    // Tangenter vi vill äga (så sidan inte scrollar när man flyger)
+    const handled = ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '];
+
+    window.addEventListener('keydown', (e) => {
+      const key = e.key.toLowerCase();
+      if (handled.includes(key)) e.preventDefault();
+      this.keys[key] = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const key = e.key.toLowerCase();
+      if (handled.includes(key)) e.preventDefault();
+      this.keys[key] = false;
+    });
+  }
+
+  update() {
+    // Lyftkraft: Space (hålls in för att stiga, släpps för att sjunka)
+    this.input.lift = this.keys[' '] ? 1 : 0;
+
+    // Fart framåt: Pil upp
+    this.input.forward = this.keys['arrowup'] ? 1 : 0;
+
+    // Broms: Pil ner
+    this.input.brake = this.keys['arrowdown'] ? 1 : 0;
+
+    // Sväng: Pil vänster (+1) / Pil höger (-1)
+    this.input.yaw =
+      (this.keys['arrowleft'] ? 1 : 0) - (this.keys['arrowright'] ? 1 : 0);
+  }
+}
+</file>
+
+<file path="src/systems/PhysicsSystem.js">
+import * as THREE from 'three';
+
+export class PhysicsSystem {
+  constructor(helicopter) {
+    this.helicopter = helicopter;
+
+    this.state = {
+      position: new THREE.Vector3(0, 50, 0),
+      velocity: new THREE.Vector3(0, 0, 0),
+      rotation: new THREE.Euler(0, 0, 0), // visuell lutning + heading till meshen
+      heading: 0,                          // gir (yaw) i radianer
+      speed: 0,                            // total fart (m/s)
+      horizontalSpeed: 0,                  // fart i sidled (m/s)
+      verticalSpeed: 0,                    // stig-/sjunkfart (m/s)
+      throttle: 0.6                        // 0..1, driver rotorernas snurr
+    };
+
+    // Allt som påverkar känslan justeras här:
+    this.config = {
+      gravity: 9.82,        // dras alltid nedåt
+      liftAccel: 18,        // uppåtkraft när Space hålls (netto stig ~8 m/s²)
+      forwardAccel: 16,     // framåtkraft med pil upp
+      maxSpeed: 35,         // tak för horisontell fart (m/s)
+      maxClimb: 14,         // tak för stigfart (m/s)
+      maxFall: 20,          // tak för fallfart (m/s)
+      horizontalDrag: 0.6,  // luftmotstånd i sidled (glider till stopp)
+      verticalDrag: 0.15,   // litet luftmotstånd vertikalt
+      brakeHorizontal: 3.0, // hur hårt pil ner bromsar den horisontella farten
+      yawRate: 1.6,         // svänghastighet (rad/s)
+      bank: 0.35,           // hur mycket den lutar in i svängen
+      pitchTilt: 0.25,      // hur mycket nosen dippar vid gas
+      groundY: 0.5
+    };
+  }
+
+  update(deltaTime, input) {
+    const c = this.config;
+    const s = this.state;
+
+    // --- Sväng (pil vänster/höger) ---
+    s.heading += input.yaw * c.yawRate * deltaTime;
+
+    // Riktning helikoptern pekar i världen (nosen = lokal +Z)
+    const forward = new THREE.Vector3(
+      Math.sin(s.heading),
+      0,
+      Math.cos(s.heading)
+    );
+
+    // --- Krafter / acceleration ---
+    const accel = new THREE.Vector3();
+
+    accel.y -= c.gravity;                  // gravitation drar alltid nedåt
+    if (input.lift) accel.y += c.liftAccel; // Space = mer lyftkraft
+
+    if (input.forward) {
+      accel.add(forward.clone().multiplyScalar(c.forwardAccel)); // pil upp = framåt
+    }
+
+    // Integrera hastighet
+    s.velocity.add(accel.clone().multiplyScalar(deltaTime));
+
+    // --- Luftmotstånd (gör att den glider till stopp av sig själv) ---
+    const hDrag = Math.max(0, 1 - c.horizontalDrag * deltaTime);
+    s.velocity.x *= hDrag;
+    s.velocity.z *= hDrag;
+    s.velocity.y *= Math.max(0, 1 - c.verticalDrag * deltaTime);
+
+    // --- Broms (pil ner): bromsar bara den horisontella farten ---
+    // (höjdminskning sköts av gravitationen när Space släpps)
+    if (input.brake) {
+      const bH = Math.max(0, 1 - c.brakeHorizontal * deltaTime);
+      s.velocity.x *= bH;
+      s.velocity.z *= bH;
+    }
+
+    // --- Begränsa farter ---
+    const horiz = Math.hypot(s.velocity.x, s.velocity.z);
+    if (horiz > c.maxSpeed) {
+      const k = c.maxSpeed / horiz;
+      s.velocity.x *= k;
+      s.velocity.z *= k;
+    }
+    s.velocity.y = Math.max(-c.maxFall, Math.min(c.maxClimb, s.velocity.y));
+
+    // --- Position ---
+    s.position.add(s.velocity.clone().multiplyScalar(deltaTime));
+
+    // --- Markkollision ---
+    if (s.position.y < c.groundY) {
+      s.position.y = c.groundY;
+      if (s.velocity.y < 0) s.velocity.y = 0;
+      // lite markfriktion så den inte glider iväg på backen
+      s.velocity.x *= 0.85;
+      s.velocity.z *= 0.85;
+    }
+
+    // --- Fartvärden för HUD ---
+    s.horizontalSpeed = Math.hypot(s.velocity.x, s.velocity.z);
+    s.verticalSpeed = s.velocity.y;
+    s.speed = s.velocity.length();
+
+    // --- Visuell lutning (snyggt, påverkar inte styrningen) ---
+    let targetPitch = 0;
+    if (input.forward) targetPitch = c.pitchTilt;        // nos ner vid gas
+    if (input.brake) targetPitch = -c.pitchTilt * 0.8;   // nos upp vid broms
+    const targetRoll = -input.yaw * c.bank;              // bankar in i svängen
+
+    const lerp = Math.min(1, deltaTime * 5);
+    s.rotation.x += (targetPitch - s.rotation.x) * lerp;
+    s.rotation.z += (targetRoll - s.rotation.z) * lerp;
+    s.rotation.y = s.heading;
+
+    // Rotorvarv: alltid igång, snurrar fortare när vi lyfter
+    const targetThrottle = input.lift ? 1 : 0.6;
+    s.throttle += (targetThrottle - s.throttle) * deltaTime * 3;
+  }
+}
+</file>
+
+<file path="src/main.js">
+import * as THREE from 'three';
+import { Helicopter } from './entities/Helicopter.js';
+import { Environment } from './entities/Environment.js';
+import { InputManager } from './systems/InputManager.js';
+import { PhysicsSystem } from './systems/PhysicsSystem.js';
+
+class FlightSimulator {
+  constructor() {
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(
+      75,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      2000
+    );
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.clock = new THREE.Clock();
+    this.deltaTime = 0;
+    this.init();
+  }
+
+  init() {
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(this.renderer.domElement);
+
+    this.scene.background = new THREE.Color(0x87CEEB);
+    this.scene.fog = new THREE.Fog(0x87CEEB, 500, 1500);
+
+    const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+    this.scene.add(ambientLight);
+
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    directionalLight.position.set(100, 200, 50);
+    this.scene.add(directionalLight);
+
+    //--- SKUGGOR (valfritt) ---
+    //Avkommentera blocket nedan om du vill ha skuggor. Om skärmen blir svart
+    //när det är aktivt vet vi att det är skuggorna i din Three.js-version (r184)
+    // som strular – då fixar vi dem separat (mindre mapSize / annan shadow-typ).
+    
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    directionalLight.castShadow = true;
+    directionalLight.shadow.camera.left = -200;
+    directionalLight.shadow.camera.right = 200;
+    directionalLight.shadow.camera.top = 200;
+    directionalLight.shadow.camera.bottom = -200;
+    directionalLight.shadow.mapSize.width = 2048;
+    directionalLight.shadow.mapSize.height = 2048;
+    //---------------------------
+
+    this.environment = new Environment(this.scene);
+    this.helicopter = new Helicopter(this.scene);
+    this.inputManager = new InputManager();
+    this.physics = new PhysicsSystem(this.helicopter);
+
+    this.camera.position.set(0, 10, -20);
+    this.camera.lookAt(this.helicopter.mesh.position);
+
+    window.addEventListener('resize', () => this.onResize());
+    this.animate();
+  }
+
+  animate() {
+    requestAnimationFrame(() => this.animate());
+    this.deltaTime = Math.min(this.clock.getDelta(), 0.1);
+
+    this.inputManager.update();
+    this.physics.update(this.deltaTime, this.inputManager.input);
+    this.helicopter.update(this.deltaTime, this.physics.state);
+    this.updateCamera();
+    this.updateHUD();
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  updateCamera() {
+    const heliPos = this.helicopter.mesh.position;
+    const cameraOffset = new THREE.Vector3(0, 5, -15);
+    cameraOffset.applyQuaternion(this.helicopter.mesh.quaternion);
+    const targetPos = heliPos.clone().add(cameraOffset);
+    this.camera.position.lerp(targetPos, 0.05);
+    this.camera.lookAt(heliPos);
+  }
+
+  updateHUD() {
+    const s = this.physics.state;
+
+    // null-säker: kraschar aldrig även om ett HUD-element saknas
+    const set = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    };
+
+    set('altitude', Math.round(this.helicopter.mesh.position.y));
+    set('speed', Math.round(s.horizontalSpeed * 3.6)); // km/h, horisontellt
+    const v = s.verticalSpeed;
+    set('vspeed', `${v >= 0 ? '+' : ''}${v.toFixed(1)}`); // m/s, vertikalt
+    const heading = (s.heading * (180 / Math.PI)) % 360;
+    set('heading', `${Math.round((heading + 360) % 360)}°`);
+  }
+
+  onResize() {
+    this.camera.aspect = window.innerWidth / window.innerHeight;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+}
+
+new FlightSimulator();
+</file>
+
+<file path=".gitignore">
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+</file>
+
+<file path="index.html">
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Helicopter Flight Simulator</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      
+      body {
+        overflow: hidden;
+        font-family: 'Arial', sans-serif;
+        background: #000;
+      }
+      
+      #gameCanvas {
+        display: block;
+      }
+      
+      #hud {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        color: white;
+        font-size: 16px;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 15px;
+        border-radius: 10px;
+        pointer-events: none;
+        font-family: monospace;
+      }
+      
+      #hud div {
+        margin: 5px 0;
+      }
+      
+      .hud-label {
+        color: #aaa;
+        font-size: 12px;
+      }
+      
+      #controls {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: white;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 15px 25px;
+        border-radius: 10px;
+        font-family: monospace;
+        font-size: 14px;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hud">
+      <div><span class="hud-label">Altitude:</span> <span id="altitude">0</span> m</div>
+      <div><span class="hud-label">Speed:</span> <span id="speed">0</span> km/h</div>
+      <div><span class="hud-label">Vertical:</span> <span id="vspeed">+0.0</span> m/s</div>
+      <div><span class="hud-label">Heading:</span> <span id="heading">0°</span></div>
+    </div>
+    
+    <div id="controls">
+      Space: Lyft | Pil upp: Framåt | Pil ner: Broms | Pil vänster/höger: Sväng
+    </div>
+    
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
+</file>
+
+<file path="package.json">
+{
+  "name": "helicopter",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^8.0.12"
+  },
+  "dependencies": {
+    "three": "^0.184.0"
+  }
+}
+</file>
+
+</files>

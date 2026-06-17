@@ -2,44 +2,44 @@ export class InputManager {
   constructor() {
     this.keys = {};
     this.input = {
-      throttle: 0,
-      yaw: 0,
-      pitch: 0,
-      roll: 0
+      lift: 0,     // Space  -> mer lyftkraft (stig)
+      forward: 0,  // Pil upp -> fart framåt
+      brake: 0,    // Pil ner -> bromsa farten (särskilt vertikalt)
+      yaw: 0       // Pil vänster/höger -> sväng
     };
-    
+
     this.setupEventListeners();
   }
-  
+
   setupEventListeners() {
+    // Tangenter vi vill äga (så sidan inte scrollar när man flyger)
+    const handled = ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '];
+
     window.addEventListener('keydown', (e) => {
-      this.keys[e.key.toLowerCase()] = true;
+      const key = e.key.toLowerCase();
+      if (handled.includes(key)) e.preventDefault();
+      this.keys[key] = true;
     });
-    
+
     window.addEventListener('keyup', (e) => {
-      this.keys[e.key.toLowerCase()] = false;
+      const key = e.key.toLowerCase();
+      if (handled.includes(key)) e.preventDefault();
+      this.keys[key] = false;
     });
   }
-  
+
   update() {
-    // Throttle: W/S
-    if (this.keys['w']) this.input.throttle = 1;
-    else if (this.keys['s']) this.input.throttle = -0.5;
-    else this.input.throttle = 0;
-    
-    // Yaw (turn): A/D
-    if (this.keys['a']) this.input.yaw = 1;
-    else if (this.keys['d']) this.input.yaw = -1;
-    else this.input.yaw = 0;
-    
-    // Pitch: Arrow Up/Down
-    if (this.keys['arrowup']) this.input.pitch = -1;
-    else if (this.keys['arrowdown']) this.input.pitch = 1;
-    else this.input.pitch = 0;
-    
-    // Roll: Arrow Left/Right
-    if (this.keys['arrowleft']) this.input.roll = -1;
-    else if (this.keys['arrowright']) this.input.roll = 1;
-    else this.input.roll = 0;
+    // Lyftkraft: Space (hålls in för att stiga, släpps för att sjunka)
+    this.input.lift = this.keys[' '] ? 1 : 0;
+
+    // Fart framåt: Pil upp
+    this.input.forward = this.keys['arrowup'] ? 1 : 0;
+
+    // Broms: Pil ner
+    this.input.brake = this.keys['arrowdown'] ? 1 : 0;
+
+    // Sväng: Pil vänster (+1) / Pil höger (-1)
+    this.input.yaw =
+      (this.keys['arrowleft'] ? 1 : 0) - (this.keys['arrowright'] ? 1 : 0);
   }
 }
