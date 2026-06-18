@@ -6,12 +6,12 @@ import { PhysicsSystem } from './systems/PhysicsSystem.js';
 
 // ── Uppdrag 1 ─────────────────────────────────────────────────────────────
 const MISSION = {
-  id:          1,
-  timeLimit:   4 * 60,        // sekunder
-  targetPadY:  60,            // helipads höjd
-  minLandSpeed: 4,            // m/s – max tillåten vertikal fart vid landning
-  state:       'briefing',    // briefing → active → success | failed
-  elapsed:     0
+  id:           1,
+  timeLimit:    4 * 60,    // sekunder
+  targetPadY:   60,        // helipads höjd
+  minLandSpeed: 4,         // m/s – max vertikal fart för godkänd landning
+  state:        'briefing',// briefing → active → success | failed
+  elapsed:      0
 };
 
 class FlightSimulator {
@@ -22,14 +22,12 @@ class FlightSimulator {
     this.clock    = new THREE.Clock();
     this.deltaTime = 0;
 
-    // Ljud
     this.audioCtx     = null;
     this.audioSource  = null;
     this.gainNode     = null;
     this.audioBuffer  = null;
     this.audioStarted = false;
 
-    // Uppdragsstatus
     this.mission = { ...MISSION };
 
     this.init();
@@ -56,16 +54,24 @@ class FlightSimulator {
 
     this.loadAudio('/src/assets/helicopter-loop.mp3');
 
-    // Briefing: starta uppdraget när spelaren trycker Space
     this.showBriefing();
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space' && this.mission.state === 'briefing') {
-        this.startMission();
-      }
-    }, { once: true });
 
+    // EN stabil lyssnare som kollar tillstånd varje gång (ingen { once: true })
+    window.addEventListener('keydown', (e) => this.handleMissionKeys(e));
     window.addEventListener('resize', () => this.onResize());
+
     this.animate();
+  }
+
+  handleMissionKeys(e) {
+    if (this.mission.state === 'briefing' && e.code === 'Space') {
+      this.startMission();
+    } else if (
+      (this.mission.state === 'success' || this.mission.state === 'failed') &&
+      (e.key === 'r' || e.key === 'R')
+    ) {
+      location.reload();
+    }
   }
 
   // ── Uppdrag ──────────────────────────────────────────────────────────────
@@ -74,8 +80,8 @@ class FlightSimulator {
     if (!el) return;
     el.innerHTML = `
       <h2>Uppdrag 1</h2>
-      <p>Land på höghuset inom <strong>4 minuter</strong>.</p>
-      <p>Höghuset ligger mot nordost. Landa mjukt på helipaden på taket.</p>
+      <p>Landa på höghusets helipad inom <strong>4 minuter</strong>.</p>
+      <p>Höghuset ligger mot nordost. Landa mjukt på taket.</p>
       <p class="hint">Tryck <kbd>Space</kbd> för att starta</p>
     `;
     el.style.display = 'flex';
@@ -84,8 +90,8 @@ class FlightSimulator {
   startMission() {
     this.mission.state   = 'active';
     this.mission.elapsed = 0;
-    const el = document.getElementById('mission-overlay');
-    if (el) el.style.display = 'none';
+    const overlay = document.getElementById('mission-overlay');
+    if (overlay) overlay.style.display = 'none';
     const timerEl = document.getElementById('mission-timer');
     if (timerEl) timerEl.style.display = 'block';
   }
@@ -96,7 +102,6 @@ class FlightSimulator {
     this.mission.elapsed += dt;
     const remaining = Math.max(0, this.mission.timeLimit - this.mission.elapsed);
 
-    // Timer-HUD
     const mins = Math.floor(remaining / 60);
     const secs = Math.floor(remaining % 60).toString().padStart(2, '0');
     const timerEl = document.getElementById('mission-timer');
@@ -105,18 +110,15 @@ class FlightSimulator {
       timerEl.style.color = remaining < 30 ? '#ff4444' : '#ffffff';
     }
 
-    // Koll: har vi landat på helipaden?
     const s = this.physics.state;
     const onHelipad = pad && pad.missionTarget;
-    const grounded  = s.position.y <= pad?.y + 1.0;
+    const grounded  = pad ? s.position.y <= pad.y + 1.0 : false;
     const softLand  = Math.abs(s.verticalSpeed) < this.mission.minLandSpeed;
 
     if (onHelipad && grounded && softLand) {
       this.endMission('success');
       return;
     }
-
-    // Tid slut?
     if (remaining <= 0) {
       this.endMission('failed');
     }
@@ -129,25 +131,14 @@ class FlightSimulator {
 
     const el = document.getElementById('mission-overlay');
     if (!el) return;
-
-    if (result === 'success') {
-      el.innerHTML = `
-        <h2>✅ Uppdrag klart!</h2>
-        <p>Du landade på helipaden i tid.</p>
-        <p class="hint">Tryck <kbd>R</kbd> för att spela igen</p>
-      `;
-    } else {
-      el.innerHTML = `
-        <h2>❌ Misslyckades</h2>
-        <p>Tiden tog slut innan du hann landa.</p>
-        <p class="hint">Tryck <kbd>R</kbd> för att försöka igen</p>
-      `;
-    }
+    el.innerHTML = result === 'success'
+      ? `<h2>✅ Uppdrag klart!</h2>
+         <p>Du landade på helipaden i tid.</p>
+         <p class="hint">Tryck <kbd>R</kbd> för att spela igen</p>`
+      : `<h2>❌ Misslyckades</h2>
+         <p>Tiden tog slut innan du hann landa mjukt på taket.</p>
+         <p class="hint">Tryck <kbd>R</kbd> för att försöka igen</p>`;
     el.style.display = 'flex';
-
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'r' || e.key === 'R') location.reload();
-    }, { once: true });
   }
 
   // ── Ljud ─────────────────────────────────────────────────────────────────
@@ -188,8 +179,8 @@ class FlightSimulator {
       airborne ? 1.0 : 0.3,
       this.audioCtx.currentTime + 0.3
     );
-    const climb   = THREE.MathUtils.clamp(s.verticalSpeed / 14, -1, 1);
-    const target  = THREE.MathUtils.clamp(
+    const climb  = THREE.MathUtils.clamp(s.verticalSpeed / 14, -1, 1);
+    const target = THREE.MathUtils.clamp(
       1.0 + climb * 0.25 + (input.forward ? 0.1 : 0) + (input.brake ? -0.1 : 0),
       0.7, 1.45
     );
@@ -203,6 +194,14 @@ class FlightSimulator {
     this.deltaTime = Math.min(this.clock.getDelta(), 0.1);
 
     this.inputManager.update();
+
+    // Simulera bara när uppdraget är aktivt – frys annars (briefing / resultat)
+    if (this.mission.state !== 'active') {
+      this.updateCamera();
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+
     this.physics.update(this.deltaTime, this.inputManager.input);
 
     const pos = this.physics.state.position;
