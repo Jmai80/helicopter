@@ -3,6 +3,8 @@ import { Helicopter } from './entities/Helicopter.js';
 import { Environment } from './entities/Environment.js';
 import { InputManager } from './systems/InputManager.js';
 import { PhysicsSystem } from './systems/PhysicsSystem.js';
+// Vite tar med ljudfilen i bygget och ger rätt adress, både lokalt och på GitHub Pages
+import loopUrl from './assets/helicopter_loop.mp3?url';
 
 // ── Uppdrag 1 ─────────────────────────────────────────────────────────────
 const MISSION = {
@@ -52,7 +54,7 @@ class FlightSimulator {
     this.camera.position.set(0, 55, -20);
     this.camera.lookAt(this.helicopter.mesh.position);
 
-    this.loadAudio('/src/assets/helicopter-loop.mp3');
+    this.loadAudio(loopUrl);
 
     this.showBriefing();
 
