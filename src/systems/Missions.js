@@ -84,8 +84,8 @@ export class Uppdragsmotor {
     const s = this.steg; if (!s) return; this.tid += dt;
     const st = this.fysik.state, p = st.position, m = this.mal();
     if (this.u.vind) { const by = .7 + .5 * Math.sin(tid * .5) + .25 * Math.sin(tid * 1.7); this.fysik.wind.set(this.u.vind[0] * by, 0, this.u.vind[1] * by); }
-    // lysande stolpe över målet
-    this.stolpe.visible = !!m && s.typ !== 'ringar'; if (this.stolpe.visible) { const r = s.typ === 'landa' ? s.mal.r : m.sjo ? 16 : 6; this.stolpe.position.set(m.x, m.y, m.z); this.stolpe.scale.set(r, m.sjo ? 30 : 70, r); this.stolpe.material.opacity = (.2 + .08 * Math.sin(tid * 3.5)) * Math.min(1, .3 + Math.max(0, Math.hypot(m.x - p.x, m.z - p.z) - r) / 45);   // blek på nära håll, så att den inte skymmer this.stolpe.material.color.setHex(m.sjo ? 0x52c7ff : 0xffd400); }
+    // lysande stolpe över målet, blekare på nära håll så att den inte skymmer
+    this.stolpe.visible = !!m && s.typ !== 'ringar'; if (this.stolpe.visible) { const r = s.typ === 'landa' ? s.mal.r : m.sjo ? 16 : 6; this.stolpe.position.set(m.x, m.y, m.z); this.stolpe.scale.set(r, m.sjo ? 30 : 70, r); this.stolpe.material.opacity = (.2 + .08 * Math.sin(tid * 3.5)) * Math.min(1, .3 + Math.max(0, Math.hypot(m.x - p.x, m.z - p.z) - r) / 45); this.stolpe.material.color.setHex(m.sjo ? 0x52c7ff : 0xffd400); }
     if (this.folk) this.folk.arm.rotation.z = Math.sin(tid * 9) * .5 - .3;
 
     if (s.typ === 'lyft') { if (p.y - this.fysik.config.foot - this.env.yta(p.x, p.z, p.y).y > s.hojd) this.nasta('Snyggt! Följ den gula pilen'); }
