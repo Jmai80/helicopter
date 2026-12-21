@@ -15,7 +15,7 @@ class FlightSimulator {
   constructor() {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); document.body.prepend(this.renderer.domElement);
-    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(65, 1, .3, 2200); this.clock = new THREE.Clock();
+    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(65, 1, .3, 2200); this.timer = new THREE.Timer(); this.timer.connect(document);
     this.scene.fog = new THREE.Fog(0xbfe0f2, 260, 1050);
     this.hemi = new THREE.HemisphereLight(0xe4f3ff, 0x8a9468, 1.7); this.sol = new THREE.DirectionalLight(0xfff3d8, 2.3); this.sol.position.set(160, 260, -120); this.scene.add(this.hemi, this.sol);
     this.himmel = new THREE.Mesh(new THREE.SphereGeometry(1500, 24, 14), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() } },
@@ -58,7 +58,7 @@ class FlightSimulator {
     $('hjalp').textContent = 'Pilar styr, mellanslag stiger, Shift sjunker' + (u?.tunna ? ', E släpper vatten' : '');
     this.medd(u ? u.namn : 'Fri flygning');
   }
-  visaFlyg() { this.lage = 'flyg'; this.inp.aktiv = true; $('meny').hidden = $('ruta').hidden = true; $('hud').hidden = false; $('touch').hidden = false; $('touch').style.display = this.inp.touch ? '' : 'none'; document.activeElement?.blur(); this.clock.getDelta(); this.menyskifte(); try { navigator.wakeLock?.request('screen').then(v => { this.vaken = v; }).catch(() => {}); } catch (e) {} }
+  visaFlyg() { this.lage = 'flyg'; this.inp.aktiv = true; $('meny').hidden = $('ruta').hidden = true; $('hud').hidden = false; $('touch').hidden = false; $('touch').style.display = this.inp.touch ? '' : 'none'; document.activeElement?.blur(); this.menyskifte(); try { navigator.wakeLock?.request('screen').then(v => { this.vaken = v; }).catch(() => {}); } catch (e) {} }
   ruta(rubrik, stj, text, forst, andra) {
     this.inp.aktiv = false; this.inp.slapp(); this.vaken?.release?.(); $('rubrik').textContent = rubrik; $('stjarnor').hidden = stj == null; if (stj != null) { $('stjarnor').textContent = STJ(stj); $('stjarnor').setAttribute('aria-label', `${stj} av 3 stjärnor`); } $('rutText').textContent = text;
     $('forst').textContent = forst[0]; $('forst').onclick = forst[1]; $('andra').hidden = !andra; if (andra) { $('andra').textContent = andra[0]; $('andra').onclick = andra[1]; }
@@ -92,7 +92,7 @@ class FlightSimulator {
     else if (this.lage === 'slut' && this.heli.mesh.visible) this.fysik.update(dt, { lift: 0, forward: 0, yaw: 0 });
   }
   bild() {
-    const dt = Math.min(this.clock.getDelta(), .1); if (this.lage !== 'paus') { this.t += dt; this.rest += dt; while (this.rest >= 1 / 90) { this.rest -= 1 / 90; this.steg(1 / 90); } this.heli.update(dt, this.fysik.state, this.env, this.t); this.env.update(this.t); this.part.update(dt); }
+    this.timer.update(); const dt = Math.min(this.timer.getDelta(), .1); if (this.lage !== 'paus') { this.t += dt; this.rest += dt; while (this.rest >= 1 / 90) { this.rest -= 1 / 90; this.steg(1 / 90); } this.heli.update(dt, this.fysik.state, this.env, this.t); this.env.update(this.t); this.part.update(dt); }
     this.kamera(dt); if (this.lage === 'flyg') this.hud(); this.ljud.update((this.lage === 'flyg' || this.lage === 'slut') && this.heli.mesh.visible, this.fysik.state); this.renderer.render(this.scene, this.camera);
   }
   kamera(dt) {
