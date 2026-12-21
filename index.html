@@ -1,79 +1,55 @@
 <!DOCTYPE html>
 <html lang="sv">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Helicopter Flight Simulator</title>
-    <style>
-      * { margin: 0; padding: 0; box-sizing: border-box; }
-      body { overflow: hidden; font-family: 'Arial', sans-serif; background: #000; }
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Helikoptern</title>
+<meta name="description" content="Flyg räddningshelikopter. Sex uppdrag: från första landningen till fjällräddning, skogsbrand och nattflygning.">
+<meta name="theme-color" content="#7fc4ea">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffd400'/%3E%3Cpath d='M7 6h5v8h8V6h5v20h-5v-8h-8v8H7z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<div id="hud" hidden>
+  <div id="uppe">
+    <div id="uppdragsrad"><span id="pil"><svg viewBox="0 0 24 24"><path d="M12 2l8 19-8-5-8 5z"/></svg></span><div><b id="mal"></b><span id="avstand"></span></div></div>
+  </div>
+  <div id="matare">
+    <div><b id="tid">0:00</b><span>tid</span></div>
+    <div><b id="hojd">0</b><span>m höjd</span></div>
+    <div><b id="fart">0</b><span>km/h</span></div>
+    <div id="helruta"><b id="hel">100</b><span>% hel</span></div>
+    <div id="vattenruta" hidden><b id="vatten">0</b><span>vatten</span></div>
+  </div>
+  <div id="knappar"><button id="ljud" aria-label="Ljud"></button><button id="paus" aria-label="Pausa"><svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button></div>
+  <p id="medd" role="status"></p>
+  <p id="hjalp"></p>
+</div>
+<div id="touch" hidden>
+  <div id="spak"><i></i></div>
+  <button id="slapp" hidden>Släpp<br>vatten</button>
+  <div id="hojdknappar"><button id="upp" aria-label="Stig"><svg viewBox="0 0 20 20"><path d="M2 14h16L10 4z"/></svg></button><button id="ner" aria-label="Sjunk"><svg viewBox="0 0 20 20"><path d="M2 6h16l-8 10z"/></svg></button></div>
+</div>
 
-      /* ── HUD ─────────────────────────────────────────────── */
-      #hud {
-        position: absolute; top: 20px; left: 20px;
-        color: #fff; font-size: 16px;
-        background: rgba(0,0,0,0.65); padding: 14px 18px;
-        border-radius: 10px; pointer-events: none; font-family: monospace;
-      }
-      #hud div { margin: 4px 0; }
-      .hud-label { color: #aaa; font-size: 12px; }
+<main id="meny" class="panel">
+  <h1>Helikoptern</h1>
+  <p id="menytext"></p>
+  <ol id="lista"></ol>
+  <button id="fri" class="rad"><b>Fri flygning</b><span>Utforska utan uppdrag</span></button>
+  <p id="styrning"></p>
+</main>
 
-      /* ── Uppdragstimer ───────────────────────────────────── */
-      #mission-timer {
-        display: none;
-        position: absolute; top: 20px; left: 50%;
-        transform: translateX(-50%);
-        color: #fff; font-size: 28px; font-family: monospace; font-weight: bold;
-        background: rgba(0,0,0,0.65); padding: 10px 24px;
-        border-radius: 10px; pointer-events: none;
-        letter-spacing: 2px;
-      }
-
-      /* ── Briefing / resultat-overlay ─────────────────────── */
-      #mission-overlay {
-        display: flex;
-        position: absolute; inset: 0;
-        align-items: center; justify-content: center;
-        background: rgba(0,0,0,0.6);
-        flex-direction: column; gap: 16px;
-        color: #fff; text-align: center;
-        font-family: monospace;
-      }
-      #mission-overlay h2 { font-size: 32px; letter-spacing: 1px; }
-      #mission-overlay p  { font-size: 18px; max-width: 440px; line-height: 1.5; }
-      #mission-overlay .hint { margin-top: 12px; color: #ffdd88; font-size: 15px; }
-      #mission-overlay kbd {
-        background: #444; border: 1px solid #888;
-        border-radius: 4px; padding: 2px 7px; font-size: 14px;
-      }
-
-      /* ── Kontroller ──────────────────────────────────────── */
-      #controls {
-        position: absolute; bottom: 20px; left: 50%;
-        transform: translateX(-50%);
-        color: #fff; background: rgba(0,0,0,0.65);
-        padding: 10px 22px; border-radius: 10px;
-        font-family: monospace; font-size: 13px;
-        pointer-events: none; white-space: nowrap;
-      }
-    </style>
-  </head>
-  <body>
-    <div id="hud">
-      <div><span class="hud-label">Altitude</span> <span id="altitude">0</span> m</div>
-      <div><span class="hud-label">Speed</span>    <span id="speed">0</span> km/h</div>
-      <div><span class="hud-label">Vertical</span> <span id="vspeed">+0.0</span> m/s</div>
-      <div><span class="hud-label">Heading</span>  <span id="heading">0°</span></div>
-    </div>
-
-    <div id="mission-timer">4:00</div>
-
-    <div id="mission-overlay"></div>
-
-    <div id="controls">
-      Space: Lyft &nbsp;|&nbsp; ↑ Framåt &nbsp;|&nbsp; ↓ Broms &nbsp;|&nbsp; ← → Sväng
-    </div>
-
-    <script type="module" src="/src/main.js"></script>
-  </body>
+<section id="ruta" class="panel mitt" hidden tabindex="-1">
+  <h2 id="rubrik"></h2>
+  <div id="stjarnor" role="img"></div>
+  <p id="rutText"></p>
+  <button id="forst" class="stor"></button>
+  <button id="andra" class="lank"></button>
+  <button id="tredje" class="lank">Till uppdragen</button>
+</section>
+<p id="felwebgl" class="panel mitt" hidden>Spelet behöver WebGL, och det verkar vara avstängt i den här webbläsaren. Prova en annan webbläsare.</p>
+<script type="module" src="/src/main.js"></script>
+</body>
 </html>
